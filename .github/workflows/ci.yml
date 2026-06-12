@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: tests (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Cache sentence-transformer models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-${{ runner.os }}-v1
+
+      - name: Install package with ml + serve + dev extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install '.[ml,serve,dev]'  # dev carries pytest + httpx (test_server.py)
+
+      - name: Run pytest
+        run: pytest -q
+
+      - name: Run end-to-end lifecycle test
+        run: python scripts/test_liverag.py
+
+  minimal:
+    # Guarantees the zero-dependency path keeps working: bare install,
+    # no extras, ingest + query must still succeed via the fallbacks.
+    name: zero-dependency smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bare package (no extras)
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: No-deps import + ingest + query smoke test
+        run: |
+          python -c "import liverag; r=liverag.LiveRAG(storage_dir='/tmp/lr'); r.ingest('Acme Corp builds rockets.', doc_id='a'); print(r.query('Who builds rockets?').answer)"

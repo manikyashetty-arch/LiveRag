@@ -1,0 +1,34 @@
+.venv/
+.git/
+.github/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets — never bake into the image
+.env
+.env.local
+*.pem
+
+# Runtime data — mounted as a volume, not copied
+liverag_data/
+liverag_*_data/
+liverag_probe_*/
+liverag_cost_probe/
+liverag_eval_data/
+liverag_test_data/
+
+# Tests / benchmarks / dev scripts not needed in the image
+tests/
+benchmarks/
+test_liverag.py
+eval_learning.py
+run_benchmarks.py
+cost_analysis.py
+demo_*.py
+show_failed_query_evolution.py

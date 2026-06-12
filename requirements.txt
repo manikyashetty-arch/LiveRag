@@ -1,0 +1,6 @@
+# LiveRAG installs via pyproject extras — prefer:
+#   pip install -e '.[all]'        # everything (ml, llm, serve, parse, mcp)
+#   pip install -e '.[ml,serve]'   # typical local setup
+#   pip install -e .               # zero-dependency core (BM25 + extractive)
+# This file mirrors the full local dev setup for tools that expect it:
+-e .[all,dev,bench]

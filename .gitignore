@@ -1,0 +1,31 @@
+# Secrets
+.env
+.env.local
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+dist/
+build/
+.pytest_cache/
+
+# Coverage
+.coverage
+htmlcov/
+
+# LiveRAG runtime data
+liverag_data/
+liverag_*_data/
+liverag_probe_*/
+liverag_cost_probe/
+liverag_eval_data/
+liverag_test_data/
+
+# Session-local Claude Code state
+.claude/
+
+# Benchmark run artifacts (reproducible — not tracked; keep the dir via .gitkeep)
+benchmarks/results/*.json

@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liverag"
+version = "0.6.0"
+description = "LiveRAG — A self-learning RAG that adapts retrieval strategy from actual usage patterns"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [{name = "LiveRAG Contributors"}]
+keywords = ["rag", "retrieval", "augmented", "generation", "llm", "ai", "adaptive"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = []
+
+[project.optional-dependencies]
+ml = [
+    "numpy>=1.24",
+    "sentence-transformers>=2.2.0",
+    "scikit-learn>=1.3.0",
+]
+llm = [
+    "openai>=1.0.0",
+    "python-dotenv>=1.0.0",
+]
+serve = [
+    "fastapi>=0.104.0",
+    "uvicorn[standard]>=0.24.0",
+]
+parse = [
+    "pypdf>=4.0.0",
+    "python-docx>=1.1.0",
+]
+mcp = [
+    "mcp>=1.0.0",
+]
+extract = [
+    # GLiNER trained zero-shot NER — the highest-accuracy regex-FREE entity
+    # extractor (LIVERAG_EXTRACTOR=gliner). Clean typed entities that match
+    # capitalization-regex on the hard-bridge probe (graph recall@3 1.00) AND
+    # catch lowercase/single-token/biomedical names regex is blind to. Without
+    # this extra, LiveRAG defaults to the dependency-free PhraseRank extractor
+    # (embedding salience on the [ml] encoder) — also regex-free, faster to
+    # index, slightly weaker on capitalized-only bridges. For biomedical, set
+    # LIVERAG_GLINER_MODEL=Ihor/gliner-biomed-base-v1.0.
+    "gliner>=0.2.0",
+]
+visual = [
+    # ColPali / ColQwen vision-language page retrieval (SOTA visual backend).
+    # The lighter CLIP backend works with the [ml] extra alone.
+    #
+    # VERSION PIN — do not loosen without re-running benchmarks/visual_rag_bench.py.
+    # The `vidore/colqwen2-v1.0` checkpoint stores its LoRA adapter under the old
+    # `model.*` module names. transformers >=5 renamed that submodule to
+    # `language_model.*`, so the adapter loads as MISSING and is silently
+    # re-initialised to random weights — embeddings become degenerate and recall
+    # collapses to ~chance (observed R@1 0.00) with NO error raised. colpali-engine
+    # 0.3.17 also *requires* transformers>=5.3, so the only working combination for
+    # this checkpoint is colpali-engine 0.3.5 on transformers 4.x. Old `tokenizers`
+    # wheels stop at cp313, so this extra needs Python <=3.12.
+    "colpali-engine>=0.3.4,<0.3.6",
+    "transformers>=4.46,<5",
+    "pdf2image>=1.17.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+bench = [
+    "datasets>=2.14.0",
+]
+all = [
+    "liverag[ml,llm,serve,parse,mcp]",
+]
+
+[project.scripts]
+liverag = "liverag.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/manikya7022/liverag_src"
+Repository = "https://github.com/manikya7022/liverag_src"
+Documentation = "https://github.com/manikya7022/liverag_src#readme"
+Issues = "https://github.com/manikya7022/liverag_src/issues"
+Changelog = "https://github.com/manikya7022/liverag_src/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["liverag*"]
+exclude = ["benchmarks*", "tests*", "examples*", ".venv*"]
+
+[tool.pytest.ini_options]
+# Only collect the real unit/integration suite. scripts/test_liverag.py is a
+# standalone end-to-end demo script (run directly / by CI), not pytest.
+testpaths = ["tests"]
