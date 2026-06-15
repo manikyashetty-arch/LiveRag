@@ -445,6 +445,36 @@ End-to-end cost stays **~$0.0006/query** with `gpt-4o-mini` (the multihop planne
 adds ≤3 small calls only when needed) — well under PageIndex's per-query LLM
 tree-navigation. Reproduce LiveRAG's own numbers: `python benchmarks/real_qa_bench.py --n 40`.
 
+### Hard multi-hop bridges — where the retrieval tier is cleanly #1
+
+The table above is **reader-bound**: on standard QA the synthesis model caps the
+score, so every architecture lands within noise. To isolate *retrieval*, we built a
+**complete** (all 12 questions, not a sample), **leak-free** 2-hop bridge benchmark —
+the answer document shares **no terms with the query** and is reachable only by
+crossing an entity link, amid identical-form distractors
+(`python benchmarks/bridge_headtohead.py`):
+
+| Architecture | R@2 | R@3 | R@5 | LLM / query |
+|---|---|---|---|---|
+| **LiveRAG (graph-deep)** | **0.75** | **0.92** | **1.00** | **0** |
+| PageIndex-style (LLM tree-nav) | 0.50 | 0.83 | 0.83 | ~1 |
+| RAPTOR-style (summary tree) | 0.00 | 0.17 | 0.25 | 0 |
+| naive / hybrid / HippoRAG / GraphRAG-local | 0.00 | 0–0.08 | 0.08 | 0 |
+
+On a genuine bridge, every similarity/standard RAG collapses to **chance** (~0.08 ≈
+1/12). **LiveRAG's graph-deep tier is #1 at every budget — with zero LLM calls**
+(PPR entity walk + *adaptive* graph/lexical fusion that leans on the graph exactly
+when nothing matches the query lexically). The only partial competitor, PageIndex
+tree-navigation, spends an LLM call per query and still trails.
+
+*Honest scope:* a **synthetic, controlled retrieval probe** that isolates the
+multi-hop-bridge mechanism — not the reader-F1 leaderboard above (where LiveRAG is
+*co-best*, not cleanly #1). It is hardened against four shortcuts (most importantly an
+indexed-`doc_id` leak that would let plain similarity "solve" the bridge for free) so
+nothing can win without actually crossing it — and LiveRAG's *own* iterative-multihop
+tier is **not** the right tool here (the graph-deep tier is). Full method + leak audit:
+[`benchmarks/RESULTS.md`](benchmarks/RESULTS.md) §2.
+
 ### Visual modality — the axis text-RAG can't reach
 
 A controlled probe (`benchmarks/visual_rag_bench.py`): chart pages with
@@ -479,6 +509,31 @@ documents change, and is auto-demoted if its quality drops.
 
 **A bigger context window?** Works until your corpus doesn't fit, and you pay for every
 token on every call. LiveRAG sends only what the query needs.
+
+---
+
+## When another architecture is the better fit
+
+LiveRAG's advantage is **specific** — local multi-hop entity bridges at low query
+cost, plus recall and cross-dataset consistency. It is not the best tool for every
+job, and the honest guidance is:
+
+- **Global / corpus-level sensemaking** ("what are the main themes across these
+  1,000 documents?") → **GraphRAG** (community summaries) or **RAPTOR** (multi-level
+  summary tree). LiveRAG retrieves *local* facts; it does not summarize a whole corpus.
+- **Long, structured single documents** (10-Ks, contracts, manuals) where the
+  table-of-contents *is* the retrieval signal → **PageIndex** (reasoning over the
+  document tree). It was the runner-up even on our own bridge probe.
+- **Simple, high-volume, low-latency production** on mostly single-hop queries →
+  plain **hybrid (BM25 + vector + rerank)**. On standard QA it is within noise of
+  everything fancier (LiveRAG included), with a fraction of the moving parts.
+- **Exact-match retrieval** (codes, IDs, rare tokens, code search) → lexical / BM25,
+  where dense embeddings drift.
+
+LiveRAG is heavier to operate than these (per-chunk entity extraction, an entity
+graph, a learning loop). Reach for it when multi-hop linkage, freshness/live-document
+consolidation, or traffic-adaptive precompute are what you actually need — not as a
+drop-in "best RAG" for every workload.
 
 ---
 
